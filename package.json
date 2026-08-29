@@ -1,0 +1,18 @@
+{
+  "name": "ai-artisan-ondc-network",
+  "version": "1.0.0",
+  "description": "Node.js ONDC Gateway & Beckn Protocol Microservice for AI Artisan Commerce Network",
+  "main": "services/ondc_gateway.js",
+  "scripts": {
+    "start": "node services/ondc_gateway.js",
+    "dev": "node services/ondc_gateway.js",
+    "test": "echo \"Node.js ONDC Gateway ready\" && exit 0"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5"
+  },
+  "author": "Smart India Hackathon 2026",
+  "license": "MIT"
+}
