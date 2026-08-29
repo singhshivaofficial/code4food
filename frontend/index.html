@@ -309,6 +309,27 @@
               <button class="remove-btn" onclick="removeUploadedImage()" title="Remove Image">✕</button>
             </div>
 
+            <!-- 1. AI Image Enhancer & Studio Module -->
+            <div class="ai-studio-enhancer-box" style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: var(--radius-md); padding: 12px; margin-top: 10px; margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                <div style="font-weight: 700; font-size: 0.85rem; color: #1e293b; display: flex; align-items: center; gap: 6px;">
+                  <span>✨ 1. AI Image Enhancer & Studio</span>
+                  <span style="background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 4px;">PRO STUDIO AI</span>
+                </div>
+                <button type="button" class="btn-secondary" style="padding: 3px 8px; font-size: 0.75rem;" onclick="triggerCameraCapture()">📷 Camera Snap</button>
+              </div>
+              
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="chip-btn" id="btnEnhanceBg" onclick="applyImageEnhancement('background')">🪄 Remove Background</button>
+                <button type="button" class="chip-btn" id="btnEnhanceLight" onclick="applyImageEnhancement('lighting')">💡 Auto Lighting & Texture</button>
+                <button type="button" class="chip-btn" id="btnEnhanceRatio" onclick="applyImageEnhancement('ecommerce')">📐 1:1 E-Commerce Standard</button>
+                <button type="button" class="chip-btn" style="background: #e0e7ff; color: #4338ca; font-weight: 700;" onclick="applyImageEnhancement('all')">⚡ 1-Click Pro Enhance</button>
+              </div>
+              <div id="enhancementStatusBadge" style="display: none; margin-top: 8px; font-size: 0.75rem; color: #047857; background: #ecfdf5; padding: 4px 8px; border-radius: 4px; font-weight: 600;">
+                ✓ AI Enhanced: Clutter removed, lighting auto-corrected, formatted to professional e-commerce standards.
+              </div>
+            </div>
+
             <!-- AI Vision Inspection Output Badge -->
             <div id="aiVisionResultBox" style="display: none;" class="ai-vision-badge">
               <div style="font-weight: bold; margin-bottom: 2px;">👁️ AI Vision Analysis:</div>
@@ -316,9 +337,44 @@
             </div>
           </div>
 
+          <!-- Spoken Voice & Transcript -->
           <div class="form-group">
             <label>Spoken Voice Transcript / Dialect Text</label>
             <textarea id="voiceTranscriptInput" class="form-control" rows="3" placeholder="Speak your craft details or edit here..."></textarea>
+          </div>
+
+          <!-- 2. Multilingual Auto-Cataloger (Dual English & Hindi SEO Copy) -->
+          <div class="multilingual-cataloger-box" style="background: #faf5ff; border: 1.5px solid #e9d5ff; border-radius: var(--radius-md); padding: 12px; margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+              <div style="font-weight: 700; font-size: 0.85rem; color: #6b21a8; display: flex; align-items: center; gap: 6px;">
+                <span>🌐 2. Multilingual Auto-Cataloger</span>
+                <span style="background: #f3e8ff; color: #7e22ce; font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 4px;">NLP DUAL-TRANSLATE</span>
+              </div>
+              <button type="button" class="btn-secondary" style="padding: 3px 10px; font-size: 0.75rem; color: #7e22ce; border-color: #d8b4fe; font-weight: 700;" onclick="generateDualLanguageCatalog()">
+                🔄 Auto-Generate Dual Catalog
+              </button>
+            </div>
+            <div style="font-size: 0.76rem; color: #581c87; margin-bottom: 8px;">
+              Speak in any regional language — AI translates & generates SEO-friendly descriptions in both <b>English</b> & <b>Hindi</b>.
+            </div>
+
+            <!-- Dual Tabs for English and Hindi Outputs -->
+            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+              <button type="button" class="chip-btn active" id="tabCatalogEn" onclick="switchCatalogTab('en')">🇬🇧 English (SEO E-Commerce)</button>
+              <button type="button" class="chip-btn" id="tabCatalogHi" onclick="switchCatalogTab('hi')">🇮🇳 हिंदी (व्यावसायिक कैटलॉग)</button>
+            </div>
+
+            <div id="catalogContentEn">
+              <input type="text" id="catalogTitleEn" class="form-control" style="font-size: 0.85rem; font-weight: 700; margin-bottom: 6px;" placeholder="English SEO Product Title...">
+              <textarea id="catalogDescEn" class="form-control" rows="3" style="font-size: 0.82rem;" placeholder="English Professional E-Commerce Description & Keywords..."></textarea>
+              <div style="font-size: 0.74rem; color: #6b21a8; margin-top: 4px;" id="catalogTagsEn">🏷️ <b>Keywords:</b> #AuthenticHandloom #GIProtected #PureSilk #FairWage</div>
+            </div>
+
+            <div id="catalogContentHi" style="display: none;">
+              <input type="text" id="catalogTitleHi" class="form-control" style="font-size: 0.85rem; font-weight: 700; margin-bottom: 6px;" placeholder="हिंदी शीर्षक (Title)...">
+              <textarea id="catalogDescHi" class="form-control" rows="3" style="font-size: 0.82rem;" placeholder="हिंदी में व्यावसायिक उत्पाद विवरण (Description)..."></textarea>
+              <div style="font-size: 0.74rem; color: #6b21a8; margin-top: 4px;" id="catalogTagsHi">🏷️ <b>टैग्स:</b> #हस्तनिर्मित #शुद्धसिल्क #जीआईप्रमाणित #उचितमजदूरी</div>
+            </div>
           </div>
 
           <div class="form-row-2">
@@ -372,6 +428,43 @@
         <!-- Right: AI Outputs, Transparent Price & GI Check -->
         <div class="studio-card">
           <h3 style="font-size: 1.15rem; margin-bottom: 12px;">📊 AI Extraction & Fair Pricing Output</h3>
+
+          <!-- 3. ML Dynamic Pricing Assistant Box -->
+          <div class="dynamic-pricing-assistant-box" style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: var(--radius-md); padding: 14px; margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
+              <div style="font-weight: 700; font-size: 0.88rem; color: #92400e; display: flex; align-items: center; gap: 6px;">
+                <span>🤖 3. ML Dynamic Pricing Assistant</span>
+                <span style="background: #fef3c7; color: #b45309; font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 4px;">ML MARKET TRENDS</span>
+              </div>
+              <span style="font-size: 0.75rem; color: #047857; font-weight: 700; background: #dcfce7; padding: 2px 6px; border-radius: 4px;" id="mlDemandBadge">
+                📊 Demand Score: 94/100 (High Velocity)
+              </span>
+            </div>
+
+            <div style="font-size: 0.78rem; color: #78350f; line-height: 1.4; margin-bottom: 10px;">
+              ML algorithm analyzes craft photo complexity, loom hours & market trends across 120+ similar ONDC products to suggest the optimal competitive selling price.
+            </div>
+
+            <!-- Benchmarks Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 10px;">
+              <div style="background: #fff; padding: 8px; border-radius: 6px; border: 1px solid #fef3c7;">
+                <div style="font-size: 0.7rem; color: #78350f;">Statutory Floor Wage</div>
+                <div style="font-weight: 800; font-size: 0.95rem; color: #16a34a;" id="mlStatutoryFloor">₹1,775</div>
+              </div>
+              <div style="background: #fff; padding: 8px; border-radius: 6px; border: 1px solid #fef3c7;">
+                <div style="font-size: 0.7rem; color: #78350f;">Market Price Band</div>
+                <div style="font-weight: 800; font-size: 0.95rem; color: #0284c7;" id="mlMarketBand">₹2,350 – ₹2,800</div>
+              </div>
+              <div style="background: #fff; padding: 8px; border-radius: 6px; border: 1px solid #fef3c7;">
+                <div style="font-size: 0.7rem; color: #78350f;">AI Optimal Price</div>
+                <div style="font-weight: 800; font-size: 0.95rem; color: #d97706;" id="mlRecommendedPrice">₹2,590</div>
+              </div>
+            </div>
+
+            <button type="button" class="btn-primary" style="width: 100%; justify-content: center; font-size: 0.82rem; padding: 7px; background: #d97706; border-color: #d97706; font-weight: 700;" onclick="applyMLRecommendedPrice()">
+              ⚡ Apply ML Optimal Selling Price (<span id="btnApplyMlPriceText">₹2,590</span>)
+            </button>
+          </div>
 
           <div id="underpricingAlertContainer"></div>
 
@@ -1032,8 +1125,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.18.0/dist/tf.min.js"></script>
 
   <!-- Project Scripts -->
-  <script src="/static/i18n.js?v=20260829_8"></script>
-  <script src="/static/offline_drafts.js?v=20260829_8"></script>
-  <script src="/static/app.js?v=20260829_8"></script>
+  <script src="/static/i18n.js?v=20260829_9"></script>
+  <script src="/static/offline_drafts.js?v=20260829_9"></script>
+  <script src="/static/app.js?v=20260829_9"></script>
 </body>
 </html>

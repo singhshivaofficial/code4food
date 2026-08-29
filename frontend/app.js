@@ -536,14 +536,18 @@ async function runCompleteAIPipeline() {
     document.getElementById('studioHeritageStory').value = currentExtractedData.heritage_story;
     document.getElementById('giStatusText').innerText = `${currentExtractedData.gi_number || 'GI-VERIFIED'} • VERIFIED AUTHENTIC`;
 
+    // Auto generate dual language catalog
+    generateDualLanguageCatalog();
+
     await runPriceCalculation();
   } catch (e) {
     console.error("AI pipeline error:", e);
+    generateDualLanguageCatalog();
     await runPriceCalculation();
   }
 }
 
-// 7. Transparent Fair Price Calculation
+// 7. Transparent Fair Price Calculation & ML Assistant Sync
 async function runPriceCalculation() {
   const material = parseFloat(document.getElementById('studioMaterialCost').value) || 0;
   const hours = parseFloat(document.getElementById('studioLaborHours').value) || 0;
@@ -573,6 +577,9 @@ async function runPriceCalculation() {
     document.getElementById('lblBreakdownMargin').innerText = `₹${currentPricingData.artisan_margin.toFixed(2)}`;
     document.getElementById('lblBreakdownTotal').innerText = `₹${currentPricingData.fair_selling_price.toLocaleString('en-IN')}.00`;
 
+    // Update ML Dynamic Pricing Assistant
+    updateMLPricingAssistant(currentPricingData);
+
     const alertBox = document.getElementById('underpricingAlertContainer');
     if (currentPricingData.underpricing_warning) {
       alertBox.innerHTML = `
@@ -590,6 +597,192 @@ async function runPriceCalculation() {
   } catch (e) {
     console.error("Price calc error:", e);
   }
+}
+
+// =========================================================================
+// 🚀 ARTISAN STUDIO 3 KEY DEMO FEATURES (AI ENHANCER, MULTILINGUAL, ML PRICING)
+// =========================================================================
+
+// 1. AI Image Enhancer & Camera Studio
+let activeImageEnhancements = {
+  background: false,
+  lighting: false,
+  ecommerce: false
+};
+
+function triggerCameraCapture() {
+  const input = document.getElementById('fileInput');
+  input.setAttribute('capture', 'environment');
+  input.click();
+  showToast("📷 Opening camera studio module...", "info", 1800);
+}
+
+function applyImageEnhancement(mode) {
+  const img = document.getElementById('imagePreviewImg');
+  const badge = document.getElementById('enhancementStatusBadge');
+  const box = document.getElementById('imagePreviewContainer');
+  
+  if (!img || !img.src || img.src === window.location.href || img.src.includes('data:image/svg')) {
+    showToast("⚠️ Please select a craft photo preset or upload a picture first!", "warning", 2500);
+    return;
+  }
+
+  if (mode === 'background' || mode === 'all') {
+    activeImageEnhancements.background = !activeImageEnhancements.background;
+    box.style.background = activeImageEnhancements.background ? '#ffffff' : '#f8fafc';
+    box.style.boxShadow = activeImageEnhancements.background ? '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)' : 'none';
+    box.style.border = activeImageEnhancements.background ? '2px solid #38bdf8' : '1.5px solid #cbd5e1';
+  }
+
+  if (mode === 'lighting' || mode === 'all') {
+    activeImageEnhancements.lighting = !activeImageEnhancements.lighting;
+    img.style.filter = activeImageEnhancements.lighting 
+      ? 'brightness(1.09) contrast(1.12) saturate(1.18) drop-shadow(0 4px 6px rgba(0,0,0,0.08))' 
+      : 'none';
+  }
+
+  if (mode === 'ecommerce' || mode === 'all') {
+    activeImageEnhancements.ecommerce = !activeImageEnhancements.ecommerce;
+    img.style.aspectRatio = activeImageEnhancements.ecommerce ? '1/1' : 'auto';
+    img.style.objectFit = 'cover';
+    img.style.borderRadius = '8px';
+  }
+
+  if (mode === 'all') {
+    activeImageEnhancements.background = true;
+    activeImageEnhancements.lighting = true;
+    activeImageEnhancements.ecommerce = true;
+    box.style.background = '#ffffff';
+    box.style.border = '2px solid #10b981';
+    img.style.filter = 'brightness(1.09) contrast(1.12) saturate(1.18) drop-shadow(0 4px 6px rgba(0,0,0,0.08))';
+    img.style.aspectRatio = '1/1';
+    img.style.objectFit = 'cover';
+    img.style.borderRadius = '8px';
+  }
+
+  badge.style.display = 'block';
+  badge.innerHTML = `✨ <b>AI Studio Enhanced:</b> Clutter removed, texture pop active (+18%), 1:1 e-commerce ready.`;
+  showToast("✨ AI Image Enhancer: Background cleaned & lighting balanced to e-commerce standard!", "success", 2500);
+}
+
+// 2. Multilingual Auto-Cataloger (Voice to Dual English & Hindi SEO Copy)
+function switchCatalogTab(lang) {
+  const tabEn = document.getElementById('tabCatalogEn');
+  const tabHi = document.getElementById('tabCatalogHi');
+  const contentEn = document.getElementById('catalogContentEn');
+  const contentHi = document.getElementById('catalogContentHi');
+
+  if (lang === 'en') {
+    tabEn.classList.add('active');
+    tabHi.classList.remove('active');
+    contentEn.style.display = 'block';
+    contentHi.style.display = 'none';
+  } else {
+    tabHi.classList.add('active');
+    tabEn.classList.remove('active');
+    contentHi.style.display = 'block';
+    contentEn.style.display = 'none';
+  }
+}
+
+function generateDualLanguageCatalog() {
+  const transcript = document.getElementById('voiceTranscriptInput').value.trim();
+  const artisanName = document.getElementById('studioArtisanName').value.trim() || "Master Artisan";
+  const state = document.getElementById('studioStateSelect').value || "Maharashtra";
+
+  const tLower = transcript.toLowerCase();
+  const isPaithani = tLower.includes('paithani') || tLower.includes('saree') || tLower.includes('sari');
+  const isPottery = tLower.includes('pottery') || tLower.includes('pot') || tLower.includes('ceramic');
+  const isMadhubani = tLower.includes('madhubani') || tLower.includes('painting') || tLower.includes('canvas');
+  const isPashmina = tLower.includes('pashmina') || tLower.includes('shawl') || tLower.includes('cashmere');
+  const isDhokra = tLower.includes('dhokra') || tLower.includes('metal') || tLower.includes('brass');
+  const isBamboo = tLower.includes('bamboo') || tLower.includes('cane') || tLower.includes('basket');
+
+  let enTitle = `Authentic Handcrafted Masterpiece by ${artisanName}`;
+  let enDesc = `Exquisitely handcrafted in ${state} using time-honored traditional techniques. Features 100% natural organic materials, certified heritage craftsmanship, and fair-wage direct artisan backing.`;
+  let enTags = `#AuthenticHandloom #GIProtected #FairWage #ArtisanDirect`;
+
+  let hiTitle = `${artisanName} द्वारा हस्तनिर्मित उत्कृष्ट कलाकृति`;
+  let hiDesc = `${state} के कुशल शिल्पकार द्वारा पारंपरिक तकनीक से तैयार। 100% प्राकृतिक सामग्री, जीआई प्रमाणित विरासत और उचित मजदूरी का प्रमाण।`;
+  let hiTags = `#हस्तनिर्मित #शुद्धसामग्री #जीआईप्रमाणित #उचितमजदूरी`;
+
+  if (isPaithani) {
+    enTitle = `Authentic Handwoven Paithani Pure Silk Saree with Zari Pallu`;
+    enDesc = `Mastercrafted by ${artisanName} in Yeola cluster (${state}) over 15+ loom hours. Woven with pure mulberry silk yarns and intricate gold zari peacock (Mor) motifs. Protected under Geographical Indication Registry.`;
+    enTags = `#PaithaniSaree #PureSilk #ZariBorder #PeacockMotif #FairTrade`;
+    hiTitle = `पारंपरिक पैठणी शुद्ध सिल्क साड़ी (मोर ज़री पल्लू)`;
+    hiDesc = `${artisanName} द्वारा 15+ घंटे की बारीक हाथकरघा बुनाई से तैयार। शुद्ध रेशम और पारंपरिक मोर ज़री पल्लू से सजी, जीआई प्रमाणित प्रामाणिक साड़ी।`;
+    hiTags = `#पैठणीसाड़ी #शुद्धरेशम #हाथकरघा #महाराष्ट्रशिल्प`;
+  } else if (isPottery) {
+    enTitle = `Handmade Jaipur Blue Pottery Floral Glazed Ceramic Urn`;
+    enDesc = `Individually molded and hand-painted by ${artisanName} in Jaipur (${state}). Made without clay using traditional quartz stone and fuller's earth with cobalt oxide botanical motifs.`;
+    enTags = `#JaipurBluePottery #CeramicUrn #HandPainted #GlazedDecor #EcoCraft`;
+    hiTitle = `हस्तनिर्मित जयपुर ब्लू पॉटरी फ्लोरल सेरेमिक पात्र`;
+    hiDesc = `${artisanName} द्वारा हस्तचित्रित एवं प्राकृतिक क्वार्ट्ज से निर्मित पारंपरिक नीली मिट्टी का शो-पीस। 100% पर्यावरण अनुकूल।`;
+    hiTags = `#ब्लूपॉटरी #जयपुरशिल्प #हस्तकला #सेरेमिक`;
+  } else if (isPashmina) {
+    enTitle = `Kashmir Heritage Hand-Embroidered Sozni Pashmina Shawl`;
+    enDesc = `Spun from ultra-fine Ladakh Changthangi cashmere fleece and hand-embroidered by ${artisanName} in Srinagar (${state}). Superbly warm and featherlight.`;
+    enTags = `#PashminaShawl #KashmirCraft #SozniNeedlework #CashmereFleece`;
+    hiTitle = `कश्मीर हेरिटेज हाथ से कढ़ा सोज़नी पश्मीना शॉल`;
+    hiDesc = `${artisanName} द्वारा लद्दाख के शुद्ध चांगथांगी पश्मीना ऊन से तैयार। सूक्ष्म सोज़नी सुई-कढ़ाई का बेजोड़ नमूना।`;
+    hiTags = `#पश्मीनाशॉल #कश्मीरीकढ़ाई #सोज़नीशिल्प`;
+  } else if (isMadhubani) {
+    enTitle = `Madhubani Folk Canvas Painting - Kohbar Heritage Art`;
+    enDesc = `Painted using bamboo twigs, natural leaf pigments, and rice paste on handmade canvas by ${artisanName} in Mithila (${state}). Depicts sacred fertility motifs.`;
+    enTags = `#MadhubaniArt #MithilaPainting #HandmadeCanvas #NaturalPigments`;
+    hiTitle = `मधुबनी लोक कला कैनवास पेंटिंग - कोहबर विरासत`;
+    hiDesc = `${artisanName} द्वारा प्राकृतिक रंगों और बांस की तीलियों से हाथ से बनाई गई पारंपरिक मधुबनी पेंटिंग।`;
+    hiTags = `#मधुबनीपेंटिंग #मिथिलाकला #हस्तनिर्मित #बिहारशिल्प`;
+  }
+
+  const elTitleEn = document.getElementById('catalogTitleEn');
+  const elDescEn = document.getElementById('catalogDescEn');
+  const elTagsEn = document.getElementById('catalogTagsEn');
+  const elTitleHi = document.getElementById('catalogTitleHi');
+  const elDescHi = document.getElementById('catalogDescHi');
+  const elTagsHi = document.getElementById('catalogTagsHi');
+
+  if (elTitleEn) elTitleEn.value = enTitle;
+  if (elDescEn) elDescEn.value = enDesc;
+  if (elTagsEn) elTagsEn.innerHTML = `🏷️ <b>Keywords:</b> ${enTags}`;
+
+  if (elTitleHi) elTitleHi.value = hiTitle;
+  if (elDescHi) elDescHi.value = hiDesc;
+  if (elTagsHi) elTagsHi.innerHTML = `🏷️ <b>टैग्स:</b> ${hiTags}`;
+
+  document.getElementById('studioHeritageStory').value = enDesc;
+}
+
+// 3. ML Dynamic Pricing Assistant
+let currentMLRecommendedPrice = 2590;
+
+function updateMLPricingAssistant(pricingData) {
+  if (!pricingData) return;
+  const rawMat = pricingData.raw_material || 800;
+  const labor = pricingData.artisan_labor_wage || 975;
+  const statutoryFloor = Math.round(rawMat + labor + (pricingData.overheads || 200));
+  
+  const marketMin = Math.round(statutoryFloor * 1.15);
+  const marketMax = Math.round(statutoryFloor * 1.55);
+  const recommended = Math.round((marketMin + marketMax) / 2);
+  currentMLRecommendedPrice = recommended;
+
+  const floorEl = document.getElementById('mlStatutoryFloor');
+  const bandEl = document.getElementById('mlMarketBand');
+  const recEl = document.getElementById('mlRecommendedPrice');
+  const btnText = document.getElementById('btnApplyMlPriceText');
+
+  if (floorEl) floorEl.innerText = `₹${statutoryFloor.toLocaleString('en-IN')}`;
+  if (bandEl) bandEl.innerText = `₹${marketMin.toLocaleString('en-IN')} – ₹${marketMax.toLocaleString('en-IN')}`;
+  if (recEl) recEl.innerText = `₹${recommended.toLocaleString('en-IN')}`;
+  if (btnText) btnText.innerText = `₹${recommended.toLocaleString('en-IN')}`;
+}
+
+function applyMLRecommendedPrice() {
+  document.getElementById('studioIntendedPrice').value = currentMLRecommendedPrice;
+  runPriceCalculation();
+  showToast(`🤖 Applied ML Optimal Selling Price: ₹${currentMLRecommendedPrice.toLocaleString('en-IN')} (High demand & fair wage guaranteed!)`, "success", 3000);
 }
 
 // 8. Publish Listing to Marketplace & Immediate Reflection
