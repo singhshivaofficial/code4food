@@ -761,6 +761,7 @@ function renderProductCards(products, targetElementId) {
         <div class="product-img-wrapper" onclick="openProductDetailModal(${p.id})">
           <img src="${p.image_urls[0] || '/static/images/product_' + p.id + '.svg'}" alt="${p.title}" loading="lazy" onerror="this.onerror=null; this.src='/static/images/product_${p.id}.svg';">
           ${p.gi_verified ? '<span class="gi-tag-pill">🛡️ GI Protected</span>' : ''}
+          ${currentUser.role === 'admin' ? `<button class="btn-secondary" style="position: absolute; bottom: 8px; left: 8px; font-size: 0.72rem; padding: 2px 7px; background: rgba(255,255,255,0.92); font-weight: 800; border-radius: 4px; box-shadow: var(--shadow-sm);" onclick="event.stopPropagation(); openAdminEditProductModal(${p.id})">✏️ Edit Image</button>` : ''}
           <button class="wishlist-btn-overlay wishlist-btn-${p.id} ${inWishlist ? 'active' : ''}" onclick="toggleWishlist(${p.id}, event)" title="${inWishlist ? 'Remove from Wishlist' : 'Add to Wishlist'}">
             ${inWishlist ? '❤️' : '🤍'}
           </button>
@@ -904,6 +905,13 @@ async function openProductDetailModal(productId) {
               <button class="btn-primary" onclick="buyNowSingle(${p.id})">🔒 Buy with Escrow</button>
             </div>
           </div>
+          ${currentUser.role === 'admin' ? `
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-color); display: flex; justify-content: flex-end;">
+            <button class="btn-primary" style="font-size: 0.82rem; padding: 6px 14px; background: #0284c7;" onclick="closeModal('productDetailModal'); openAdminEditProductModal(${p.id})">
+              ✏️ Admin: Edit Product & Change Photo
+            </button>
+          </div>
+          ` : ''}
         </div>
       </div>
     `;
@@ -1451,20 +1459,25 @@ async function sendChatMessage() {
   }
 }
 
-// 16. Admin Dashboard
+// 16. Admin Dashboard & Persistent Image Catalog Manager
+let allAdminProducts = [];
+let adminPendingImageBase64 = null;
+
 async function loadAdminDashboard() {
   try {
-    const [metricsRes, artisansRes, demandRes, auditRes] = await Promise.all([
+    const [metricsRes, artisansRes, demandRes, auditRes, productsRes] = await Promise.all([
       fetch('/api/admin/metrics'),
       fetch('/api/artisans'),
       fetch('/api/demand-forecasts'),
-      fetch('/api/admin/audit-logs')
+      fetch('/api/admin/audit-logs'),
+      fetch('/api/products')
     ]);
 
     const metrics = (await metricsRes.json()).data;
     const artisans = (await artisansRes.json()).data;
     const demand = (await demandRes.json()).data;
     const auditLogs = (await auditRes.json()).data;
+    allAdminProducts = (await productsRes.json()).data || [];
 
     document.getElementById('adminMetricsGrid').innerHTML = `
       <div class="pillar-card"><div class="pillar-icon">💰</div><h3>₹${metrics.gross_merchandise_value_inr.toLocaleString('en-IN')}</h3><p>Total Gross Merchandise Value (GMV)</p></div>
@@ -1473,6 +1486,7 @@ async function loadAdminDashboard() {
       <div class="pillar-card"><div class="pillar-icon">👩‍🎨</div><h3>${metrics.total_artisans} (${metrics.verified_artisans} Verified)</h3><p>Total Onboarded Artisans</p></div>
     `;
 
+    // 1. Artisan Moderation
     document.getElementById('adminArtisanTableBody').innerHTML = artisans.map(a => `
       <tr>
         <td><b>${a.name}</b></td>
@@ -1486,6 +1500,10 @@ async function loadAdminDashboard() {
       </tr>
     `).join('');
 
+    // 2. Product Catalog & Image Manager Table
+    renderAdminProductCatalogTable(allAdminProducts);
+
+    // 3. Demand Forecasting
     document.getElementById('adminDemandGrid').innerHTML = demand.map(d => `
       <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px;">
         <div style="font-weight: 700; color: var(--primary); font-size: 1rem;">${d.craft_category} (${d.region})</div>
@@ -1495,6 +1513,7 @@ async function loadAdminDashboard() {
       </div>
     `).join('');
 
+    // 4. Audit Log
     document.getElementById('adminAuditLogBody').innerHTML = auditLogs.map(l => `
       <tr>
         <td style="font-size: 0.78rem;">${new Date(l.timestamp).toLocaleTimeString()}</td>
@@ -1507,6 +1526,165 @@ async function loadAdminDashboard() {
     `).join('');
   } catch (e) {
     console.error("Admin dashboard error:", e);
+  }
+}
+
+function renderAdminProductCatalogTable(products) {
+  const tbody = document.getElementById('adminProductCatalogTableBody');
+  if (!tbody) return;
+
+  if (products.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 20px; color: var(--text-muted);">No products match the filter query.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = products.map(p => `
+    <tr>
+      <td><b>#${p.id}</b></td>
+      <td>
+        <img src="${p.image_urls[0] || '/static/images/product_' + p.id + '.svg'}" alt="${p.title}" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1;" onerror="this.onerror=null; this.src='/static/images/product_${p.id}.svg';">
+      </td>
+      <td>
+        <div style="font-weight: 700; color: #1e293b;">${p.title}</div>
+        <div style="font-size: 0.75rem; color: var(--text-muted);">${p.craft_type} • ${p.category}</div>
+      </td>
+      <td>
+        <div><b>${p.artisan_name}</b></div>
+        <div style="font-size: 0.75rem; color: #64748b;">📍 ${p.state_cluster}</div>
+      </td>
+      <td>
+        <div style="font-weight: 800; color: var(--primary);">₹${p.selling_price.toLocaleString('en-IN')}</div>
+      </td>
+      <td style="text-align: right;">
+        <button class="btn-primary" style="padding: 4px 10px; font-size: 0.78rem; font-weight: 700;" onclick="openAdminEditProductModal(${p.id})">
+          🖼️ Edit Photo & Info
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterAdminProductTable(query) {
+  const q = (query || '').toLowerCase().trim();
+  if (!q) {
+    renderAdminProductCatalogTable(allAdminProducts);
+    return;
+  }
+  const filtered = allAdminProducts.filter(p => 
+    p.title.toLowerCase().includes(q) ||
+    p.artisan_name.toLowerCase().includes(q) ||
+    p.craft_type.toLowerCase().includes(q) ||
+    p.state_cluster.toLowerCase().includes(q) ||
+    String(p.id).includes(q)
+  );
+  renderAdminProductCatalogTable(filtered);
+}
+
+async function openAdminEditProductModal(productId) {
+  try {
+    const res = await fetch(`/api/products/${productId}`);
+    const data = await res.json();
+    const p = data.data;
+
+    document.getElementById('adminEditProductId').value = p.id;
+    document.getElementById('adminEditProductHeading').innerText = p.title;
+    document.getElementById('adminEditArtisanHeading').innerText = `By ${p.artisan_name} • ${p.state_cluster} (${p.craft_type})`;
+    document.getElementById('adminEditTitleInput').value = p.title;
+    document.getElementById('adminEditPriceInput').value = p.selling_price;
+    document.getElementById('adminEditStockInput').value = p.stock_quantity;
+    document.getElementById('adminEditDescInput').value = p.description || '';
+    document.getElementById('adminEditUrlInput').value = p.image_urls[0] || '';
+    document.getElementById('adminEditFileInput').value = '';
+    
+    adminPendingImageBase64 = null;
+    document.getElementById('adminEditImagePreview').src = p.image_urls[0] || `/static/images/product_${p.id}.svg`;
+
+    document.getElementById('adminEditProductModal').classList.add('active');
+  } catch (e) {
+    console.error("Open edit product modal error:", e);
+    showToast("Error loading product details", "danger", 2000);
+  }
+}
+
+function handleAdminImageFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    adminPendingImageBase64 = e.target.result;
+    document.getElementById('adminEditImagePreview').src = adminPendingImageBase64;
+    document.getElementById('adminEditUrlInput').value = '';
+    showToast("📸 Image loaded from computer. Click 'Save' to commit to database.", "info", 2000);
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleAdminImageUrlInput(url) {
+  adminPendingImageBase64 = null;
+  const preview = document.getElementById('adminEditImagePreview');
+  if (url && url.trim().startsWith('http')) {
+    preview.src = url.trim();
+  }
+}
+
+async function saveAdminProductChanges() {
+  const productId = document.getElementById('adminEditProductId').value;
+  const title = document.getElementById('adminEditTitleInput').value.trim();
+  const sellingPrice = parseFloat(document.getElementById('adminEditPriceInput').value);
+  const stockQty = parseInt(document.getElementById('adminEditStockInput').value);
+  const desc = document.getElementById('adminEditDescInput').value.trim();
+  const urlInput = document.getElementById('adminEditUrlInput').value.trim();
+
+  const saveBtn = document.getElementById('adminSaveProductBtn');
+  saveBtn.disabled = true;
+  saveBtn.innerText = "⏳ Saving to Database...";
+
+  try {
+    let finalImageUrl = urlInput;
+
+    if (adminPendingImageBase64) {
+      const uploadRes = await fetch('/api/upload-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image_data: adminPendingImageBase64 })
+      });
+      const uploadData = await uploadRes.json();
+      finalImageUrl = uploadData.image_url;
+    }
+
+    const payload = {
+      title: title,
+      selling_price: sellingPrice,
+      stock_quantity: stockQty,
+      description: desc
+    };
+
+    if (finalImageUrl) {
+      payload.image_urls = [finalImageUrl];
+    }
+
+    const res = await fetch(`/api/products/${productId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+      showToast(`🎉 Product #${productId} & image saved permanently to database!`, "success", 3000);
+      closeModal('adminEditProductModal');
+      await loadAdminDashboard();
+      await loadMarketplaceProducts();
+    } else {
+      const err = await res.json();
+      showToast(`Error saving product: ${err.detail || 'Save failed'}`, "danger", 3000);
+    }
+  } catch (e) {
+    console.error("Save product error:", e);
+    showToast("Failed to save product changes", "danger", 2000);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.innerText = "💾 Save to Database Permanently";
   }
 }
 

@@ -430,6 +430,94 @@ def api_create_product(req: ProductCreateRequest):
     return {"status": "success", "product_id": new_id, "message": "Product published to marketplace and ONDC catalog."}
 
 
+@app.put("/api/products/{product_id}", summary="Update Product & Persistent Image URL in Database")
+def api_update_product(product_id: int, req: Dict[str, Any]):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM products WHERE id = ?", (product_id,))
+    existing = cursor.fetchone()
+    if not existing:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    now = datetime.utcnow().isoformat()
+    fields = []
+    values = []
+
+    if "title" in req and req["title"] is not None:
+        fields.append("title = ?")
+        values.append(req["title"])
+    if "image_urls" in req and req["image_urls"] is not None:
+        urls = req["image_urls"] if isinstance(req["image_urls"], list) else [req["image_urls"]]
+        fields.append("image_urls = ?")
+        values.append(json.dumps(urls))
+    if "selling_price" in req and req["selling_price"] is not None:
+        fields.append("selling_price = ?")
+        values.append(float(req["selling_price"]))
+    if "description" in req and req["description"] is not None:
+        fields.append("description = ?")
+        values.append(req["description"])
+    if "artisan_name" in req and req["artisan_name"] is not None:
+        fields.append("artisan_name = ?")
+        values.append(req["artisan_name"])
+    if "craft_type" in req and req["craft_type"] is not None:
+        fields.append("craft_type = ?")
+        values.append(req["craft_type"])
+    if "state_cluster" in req and req["state_cluster"] is not None:
+        fields.append("state_cluster = ?")
+        values.append(req["state_cluster"])
+    if "stock_quantity" in req and req["stock_quantity"] is not None:
+        fields.append("stock_quantity = ?")
+        values.append(int(req["stock_quantity"]))
+
+    if not fields:
+        conn.close()
+        return {"status": "success", "message": "No fields to update."}
+
+    fields.append("updated_at = ?")
+    values.append(now)
+    values.append(product_id)
+
+    query = f"UPDATE products SET {', '.join(fields)} WHERE id = ?"
+    cursor.execute(query, values)
+    conn.commit()
+
+    cursor.execute("""
+    INSERT INTO audit_logs (admin_name, action_type, entity_type, entity_id, previous_state, new_state, reason, timestamp)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, ("SIH Admin", "PRODUCT_IMAGE_UPDATE", "PRODUCT", str(product_id), "ORIGINAL", "CUSTOM_IMAGE_SAVED", f"Updated product #{product_id} image and catalog record", now))
+    conn.commit()
+    conn.close()
+
+    return {"status": "success", "message": f"Product #{product_id} permanently saved in database!"}
+
+
+@app.post("/api/upload-image", summary="Upload and Persist Product Photo")
+def api_upload_image(payload: Dict[str, Any]):
+    image_data = payload.get("image_data", "")
+    
+    if image_data.startswith("data:image"):
+        import base64
+        header, b64_str = image_data.split(",", 1)
+        ext = "jpg"
+        if "png" in header:
+            ext = "png"
+        elif "webp" in header:
+            ext = "webp"
+        file_bytes = base64.b64decode(b64_str)
+        save_name = f"custom_{uuid.uuid4().hex[:8]}.{ext}"
+        save_dir = os.path.join(os.path.dirname(__file__), "frontend", "images", "uploads")
+        os.makedirs(save_dir, exist_ok=True)
+        save_path = os.path.join(save_dir, save_name)
+        with open(save_path, "wb") as f:
+            f.write(file_bytes)
+        return {"status": "success", "image_url": f"/static/images/uploads/{save_name}"}
+    elif image_data.startswith("http"):
+        return {"status": "success", "image_url": image_data}
+    else:
+        return {"status": "success", "image_url": image_data or "/static/images/product_1.jpg"}
+
+
 # ----------------- 6. ARTISANS / MEET THE MAKERS -----------------
 
 @app.get("/api/artisans", summary="List Artisan Profiles")
