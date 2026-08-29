@@ -168,7 +168,7 @@ def generate_full_products_catalog(now: str):
     ]
     for p in p1:
         prod_idx = len(products) + 1
-        img_url = GOOGLE_IMAGE_LINKS.get(prod_idx, f"https://encrypted-tbn0.gstatic.com/images?q=tbn:product_{prod_idx}")
+        img_url = p[12][0] if (len(p) > 12 and p[12] and p[12][0]) else GOOGLE_IMAGE_LINKS.get(prod_idx, f"/static/images/product_{prod_idx}.jpg")
         products.append((1, "Rishikant Mishra", p[0], p[1], p[2], p[2], p[3], p[4], p[5], json.dumps(p[6]), p[7], json.dumps(p[8]), p[9], p[10], p[11], json.dumps([img_url]), p[13], p[14], p[15], p[16], p[16], p[17], 0, 4, p[18], 1, json.dumps(["GI-Protected", "Pure Silk", "Fair Wage"]), "PUBLISHED", 80, now, now))
 
     # 2. Meenakshi Jha (Bihar - Madhubani Art) - 10 Products with unique folk canvas painting imagery
@@ -235,7 +235,7 @@ def generate_full_products_catalog(now: str):
     ]
     for p in p2:
         prod_idx = len(products) + 1
-        img_url = GOOGLE_IMAGE_LINKS.get(prod_idx, f"https://encrypted-tbn0.gstatic.com/images?q=tbn:product_{prod_idx}")
+        img_url = p[12][0] if (len(p) > 12 and p[12] and p[12][0]) else GOOGLE_IMAGE_LINKS.get(prod_idx, f"/static/images/product_{prod_idx}.jpg")
         products.append((2, "Meenakshi Jha", p[0], p[1], p[2], p[2], p[3], p[4], p[5], json.dumps(p[6]), p[7], json.dumps(p[8]), p[9], p[10], p[11], json.dumps([img_url]), p[13], p[14], p[15], p[16], p[16], p[17], 0, 3, p[18], 1, json.dumps(["GI-Protected", "Folk Art", "Natural Dyes"]), "PUBLISHED", 65, now, now))
 
     # 3. Devendra Sharma (Rajasthan - Blue Pottery) - 10 Products with unique ceramic/pottery imagery
@@ -302,7 +302,7 @@ def generate_full_products_catalog(now: str):
     ]
     for p in p3:
         prod_idx = len(products) + 1
-        img_url = GOOGLE_IMAGE_LINKS.get(prod_idx, f"https://encrypted-tbn0.gstatic.com/images?q=tbn:product_{prod_idx}")
+        img_url = p[12][0] if (len(p) > 12 and p[12] and p[12][0]) else GOOGLE_IMAGE_LINKS.get(prod_idx, f"/static/images/product_{prod_idx}.jpg")
         products.append((3, "Devendra Sharma", p[0], p[1], p[2], p[2], p[3], p[4], p[5], json.dumps(p[6]), p[7], json.dumps(p[8]), p[9], p[10], p[11], json.dumps([img_url]), p[13], p[14], p[15], p[16], p[16], p[17], 0, 3, p[18], 1, json.dumps(["GI-Protected", "Ceramics", "No-Clay Pottery"]), "PUBLISHED", 55, now, now))
 
     # 4. Gurucharan Mohapatra (Odisha - Dhokra Metallurgy) - 10 Products with unique brass/bronze sculpture imagery
@@ -369,7 +369,7 @@ def generate_full_products_catalog(now: str):
     ]
     for p in p4:
         prod_idx = len(products) + 1
-        img_url = GOOGLE_IMAGE_LINKS.get(prod_idx, f"https://encrypted-tbn0.gstatic.com/images?q=tbn:product_{prod_idx}")
+        img_url = p[12][0] if (len(p) > 12 and p[12] and p[12][0]) else GOOGLE_IMAGE_LINKS.get(prod_idx, f"/static/images/product_{prod_idx}.jpg")
         products.append((4, "Gurucharan Mohapatra", p[0], p[1], p[2], p[2], p[3], p[4], p[5], json.dumps(p[6]), p[7], json.dumps(p[8]), p[9], p[10], p[11], json.dumps([img_url]), p[13], p[14], p[15], p[16], p[16], p[17], 0, 4, p[18], 1, json.dumps(["GI-Protected", "Lost-Wax", "Tribal Metallurgy"]), "PUBLISHED", 70, now, now))
 
     # 5. Kalyanasundaram Swamy (Tamil Nadu - Kanchipuram Silk) - 10 Products with unique South Indian silk saree imagery
@@ -436,7 +436,7 @@ def generate_full_products_catalog(now: str):
     ]
     for p in p5:
         prod_idx = len(products) + 1
-        img_url = GOOGLE_IMAGE_LINKS.get(prod_idx, f"https://encrypted-tbn0.gstatic.com/images?q=tbn:product_{prod_idx}")
+        img_url = p[12][0] if (len(p) > 12 and p[12] and p[12][0]) else GOOGLE_IMAGE_LINKS.get(prod_idx, f"/static/images/product_{prod_idx}.jpg")
         products.append((5, "Kalyanasundaram Swamy", p[0], p[1], p[2], p[2], p[3], p[4], p[5], json.dumps(p[6]), p[7], json.dumps(p[8]), p[9], p[10], p[11], json.dumps([img_url]), p[13], p[14], p[15], p[16], p[16], p[17], 0, 5, p[18], 1, json.dumps(["GI-Protected", "Kanchipuram Silk", "Korvai"]), "PUBLISHED", 85, now, now))
 
     # 6. Debabrata Saikia (Assam - Organic Bamboo & Cane) - 10 Products with unique bamboo/cane wicker imagery
@@ -503,7 +503,7 @@ def generate_full_products_catalog(now: str):
     ]
     for p in p6:
         prod_idx = len(products) + 1
-        img_url = GOOGLE_IMAGE_LINKS.get(prod_idx, f"https://encrypted-tbn0.gstatic.com/images?q=tbn:product_{prod_idx}")
+        img_url = p[12][0] if (len(p) > 12 and p[12] and p[12][0]) else GOOGLE_IMAGE_LINKS.get(prod_idx, f"/static/images/product_{prod_idx}.jpg")
         products.append((6, "Debabrata Saikia", p[0], p[1], p[2], p[2], p[3], p[4], p[5], json.dumps(p[6]), p[7], json.dumps(p[8]), p[9], p[10], p[11], json.dumps([img_url]), p[13], p[14], p[15], p[16], p[16], p[17], 0, 2, p[18], 0, json.dumps(["100% Eco-Friendly", "Plastic-Free", "Zero-Waste"]), "PUBLISHED", 48, now, now))
 
     # 7. Moumita Banerjee (West Bengal - Kantha Embroidery) - 10 Products with unique embroidered textile imagery
@@ -570,7 +570,7 @@ def generate_full_products_catalog(now: str):
     ]
     for p in p7:
         prod_idx = len(products) + 1
-        img_url = GOOGLE_IMAGE_LINKS.get(prod_idx, f"https://encrypted-tbn0.gstatic.com/images?q=tbn:product_{prod_idx}")
+        img_url = p[12][0] if (len(p) > 12 and p[12] and p[12][0]) else GOOGLE_IMAGE_LINKS.get(prod_idx, f"/static/images/product_{prod_idx}.jpg")
         products.append((7, "Moumita Banerjee", p[0], p[1], p[2], p[2], p[3], p[4], p[5], json.dumps(p[6]), p[7], json.dumps(p[8]), p[9], p[10], p[11], json.dumps([img_url]), p[13], p[14], p[15], p[16], p[16], p[17], 0, 4, p[18], 1, json.dumps(["GI-Protected", "Tussar Silk", "Nakshi Kantha"]), "PUBLISHED", 60, now, now))
 
     # 8. Ghulam Mohammad Mir (Jammu & Kashmir - Pashmina Cashmere) - 10 Products with unique cashmere shawl imagery
@@ -637,7 +637,7 @@ def generate_full_products_catalog(now: str):
     ]
     for p in p8:
         prod_idx = len(products) + 1
-        img_url = GOOGLE_IMAGE_LINKS.get(prod_idx, f"https://encrypted-tbn0.gstatic.com/images?q=tbn:product_{prod_idx}")
+        img_url = p[12][0] if (len(p) > 12 and p[12] and p[12][0]) else GOOGLE_IMAGE_LINKS.get(prod_idx, f"/static/images/product_{prod_idx}.jpg")
         products.append((8, "Ghulam Mohammad Mir", p[0], p[1], p[2], p[2], p[3], p[4], p[5], json.dumps(p[6]), p[7], json.dumps(p[8]), p[9], p[10], p[11], json.dumps([img_url]), p[13], p[14], p[15], p[16], p[16], p[17], 0, 6, p[18], 1, json.dumps(["GI-Protected", "Pashmina", "Cashmere", "Handspun"]), "PUBLISHED", 95, now, now))
 
     return products

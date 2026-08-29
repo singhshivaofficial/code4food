@@ -8,6 +8,7 @@ import os
 import sys
 import json
 import uuid
+import re
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any, List
 
@@ -214,6 +215,55 @@ def api_gi_records():
 
 # ----------------- 5. PRODUCTS & MARKETPLACE -----------------
 
+# Multi-modal craft search synonyms dictionary
+SEARCH_SYNONYMS = {
+    "pot": ["pot", "pottery", "vase", "mug", "planter", "bowl", "plate", "ceramic", "bottle", "jar", "urn"],
+    "pots": ["pot", "pottery", "vase", "mug", "planter", "bowl", "plate", "ceramic", "bottle", "jar", "urn"],
+    "pottery": ["pottery", "pot", "vase", "mug", "planter", "bowl", "plate", "ceramic", "blue pottery", "jaipur"],
+    "shawl": ["shawl", "pashmina", "cashmere", "stole", "scarf", "wrap", "sozni", "kani", "tilla"],
+    "shawls": ["shawl", "pashmina", "cashmere", "stole", "scarf", "wrap", "sozni", "kani", "tilla"],
+    "stole": ["stole", "shawl", "scarf", "wrap", "pashmina", "dupatta"],
+    "scarf": ["scarf", "stole", "shawl", "wrap", "pashmina"],
+    "wrap": ["wrap", "shawl", "pashmina", "stole"],
+    "saree": ["saree", "sari", "paithani", "kanchipuram", "silk", "tussar", "kadial", "asawali"],
+    "sari": ["saree", "sari", "paithani", "kanchipuram", "silk", "tussar"],
+    "sarees": ["saree", "sari", "paithani", "kanchipuram", "silk"],
+    "silk": ["silk", "paithani", "kanchipuram", "tussar", "mulberry", "brocade", "korvai"],
+    "painting": ["painting", "madhubani", "mithila", "canvas", "artwork", "folk art", "alpona", "tapestry"],
+    "paintings": ["painting", "madhubani", "mithila", "canvas", "artwork", "folk art"],
+    "art": ["art", "painting", "madhubani", "mithila", "dhokra", "craft", "kantha"],
+    "metal": ["metal", "dhokra", "bell metal", "brass", "bronze", "statue", "figurine", "sculpture", "lost-wax"],
+    "brass": ["brass", "dhokra", "bell metal", "statue", "figurine", "sculpture", "horse", "elephant"],
+    "statue": ["statue", "figurine", "sculpture", "dhokra", "brass", "metal", "horse", "elephant", "rider"],
+    "figurine": ["figurine", "statue", "sculpture", "dhokra", "brass", "metal", "horse", "elephant", "dancer"],
+    "horse": ["horse", "rider", "dhokra", "brass"],
+    "elephant": ["elephant", "dhokra", "brass", "gaja", "howdah"],
+    "bamboo": ["bamboo", "cane", "basket", "tray", "coaster", "lamp", "box", "storage", "weave"],
+    "cane": ["cane", "bamboo", "basket", "tray", "coaster", "lamp", "box"],
+    "basket": ["basket", "bamboo", "cane", "storage", "weave", "planter"],
+    "lamp": ["lamp", "lampshade", "light", "bamboo", "cane", "diya"],
+    "box": ["box", "storage", "container", "bamboo", "cane"],
+    "tray": ["tray", "platter", "bamboo", "cane"],
+    "coaster": ["coaster", "coasters", "bamboo", "cane", "pottery"],
+    "coasters": ["coaster", "coasters", "bamboo", "cane", "pottery"],
+    "vase": ["vase", "pottery", "pot", "blue pottery", "jaipur"],
+    "mug": ["mug", "cup", "pottery", "blue pottery"],
+    "plate": ["plate", "platter", "pottery", "blue pottery", "dish"],
+    "bowl": ["bowl", "pottery", "serving", "blue pottery"],
+    "planter": ["planter", "pot", "pottery", "blue pottery", "bamboo"],
+    "cushion": ["cushion", "pillow", "cover", "kantha", "embroidery"],
+    "kantha": ["kantha", "embroidery", "needlework", "stitch", "tussar", "dupatta", "cushion", "runner"],
+    "embroidery": ["embroidery", "kantha", "needlework", "sozni", "tilla", "stitch"],
+    "dupatta": ["dupatta", "stole", "shawl", "kantha", "silk", "paithani"],
+    "pashmina": ["pashmina", "cashmere", "shawl", "stole", "scarf", "kashmir", "changthangi"],
+    "cashmere": ["cashmere", "pashmina", "shawl", "stole", "scarf", "kashmir"],
+    "madhubani": ["madhubani", "mithila", "painting", "bihar", "folk art"],
+    "paithani": ["paithani", "saree", "silk", "yeola", "maharashtra", "peacock"],
+    "kanchipuram": ["kanchipuram", "saree", "silk", "korvai", "tamil nadu", "zari"],
+    "dhokra": ["dhokra", "metal", "bell metal", "brass", "bastar", "odisha", "tribal"]
+}
+
+
 @app.get("/api/products", summary="Browse Marketplace Products with Filters & Sorting")
 def api_get_products(
     search: Optional[str] = None,
@@ -254,16 +304,22 @@ def api_get_products(
             s_lower = s_lower.replace("gi certified", "").replace("gi protected", "").replace("gi", "").strip()
 
         # Tokenize remaining terms
-        noise_words = {"only", "all", "saree", "products", "item", "items", "show", "me", "from", "and", "or", "in"}
-        tokens = [t for t in s_lower.split() if t and t not in noise_words]
-        if tokens:
-            for token in tokens:
-                t_clean = f"%{token}%"
-                query += " AND (LOWER(title) LIKE ? OR LOWER(description) LIKE ? OR LOWER(craft_type) LIKE ? OR LOWER(state_cluster) LIKE ? OR LOWER(artisan_name) LIKE ? OR LOWER(category) LIKE ?)"
-                params.extend([t_clean, t_clean, t_clean, t_clean, t_clean, t_clean])
+        noise_words = {"show", "me", "from", "the", "a", "an", "for", "please", "find", "get", "with", "of", "and", "in"}
+        raw_tokens = [t.strip(",.?!") for t in s_lower.split() if t.strip(",.?!") and t.strip(",.?!") not in noise_words]
+        
+        if raw_tokens:
+            for token in raw_tokens:
+                synonyms = SEARCH_SYNONYMS.get(token, [token])
+                or_clauses = []
+                for syn in synonyms:
+                    syn_clean = f"%{syn}%"
+                    # Match in Title, Craft Type, Category, Tags, or State
+                    or_clauses.append("(LOWER(title) LIKE ? OR LOWER(craft_type) LIKE ? OR LOWER(category) LIKE ? OR LOWER(state_cluster) LIKE ? OR LOWER(artisan_name) LIKE ? OR LOWER(tags) LIKE ? OR LOWER(description) LIKE ?)")
+                    params.extend([syn_clean, syn_clean, syn_clean, syn_clean, syn_clean, syn_clean, f"% {syn} %"])
+                query += " AND (" + " OR ".join(or_clauses) + ")"
         elif s_lower and not (m_under or m_above or gi_only):
             s_clean = f"%{s_lower}%"
-            query += " AND (LOWER(title) LIKE ? OR LOWER(description) LIKE ? OR LOWER(craft_type) LIKE ? OR LOWER(state_cluster) LIKE ? OR LOWER(artisan_name) LIKE ?)"
+            query += " AND (LOWER(title) LIKE ? OR LOWER(craft_type) LIKE ? OR LOWER(category) LIKE ? OR LOWER(state_cluster) LIKE ? OR LOWER(artisan_name) LIKE ?)"
             params.extend([s_clean, s_clean, s_clean, s_clean, s_clean])
         
     if category and category != "All":
