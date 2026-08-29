@@ -697,9 +697,28 @@ function saveDraftOffline() {
   showToast("💾 Draft saved locally in offline storage!", "info", 2000);
 }
 
-// 10. Marketplace Products Loader
-async function loadMarketplaceProducts(query = "") {
-  const url = query ? `/api/products?search=${encodeURIComponent(query)}` : '/api/products';
+// 10. Marketplace Products Loader & Dynamic Filter State
+let marketplaceFilterState = {
+  search: '',
+  state: '',
+  category: '',
+  gi_only: false,
+  min_price: null,
+  max_price: null,
+  sort_by: 'newest'
+};
+
+async function loadMarketplaceProducts() {
+  const params = new URLSearchParams();
+  if (marketplaceFilterState.search) params.append('search', marketplaceFilterState.search);
+  if (marketplaceFilterState.state) params.append('state', marketplaceFilterState.state);
+  if (marketplaceFilterState.category) params.append('category', marketplaceFilterState.category);
+  if (marketplaceFilterState.gi_only) params.append('gi_only', 'true');
+  if (marketplaceFilterState.min_price !== null) params.append('min_price', marketplaceFilterState.min_price);
+  if (marketplaceFilterState.max_price !== null) params.append('max_price', marketplaceFilterState.max_price);
+  if (marketplaceFilterState.sort_by) params.append('sort_by', marketplaceFilterState.sort_by);
+
+  const url = `/api/products?${params.toString()}`;
   try {
     const res = await fetch(url);
     const data = await res.json();
@@ -707,6 +726,13 @@ async function loadMarketplaceProducts(query = "") {
   } catch (e) {
     console.error("Fetch products error:", e);
   }
+}
+
+function handleMarketplaceSortChange(sortBy) {
+  marketplaceFilterState.sort_by = sortBy;
+  loadMarketplaceProducts();
+  const label = document.getElementById('marketplaceSortSelect')?.selectedOptions[0]?.text || sortBy;
+  showToast(`↕️ Sorted by: ${label}`, 'info', 1800);
 }
 
 async function loadFeaturedProducts() {
@@ -1636,20 +1662,118 @@ async function loadPublicImpactData() {
 
 // 18. Search and AI Natural Language Filters
 function executeMarketplaceSearch() {
-  const query = document.getElementById('marketplaceSearchInput').value;
-  loadMarketplaceProducts(query);
+  const query = document.getElementById('marketplaceSearchInput').value.trim();
+  marketplaceFilterState.search = query;
+  loadMarketplaceProducts();
 }
 
 function applyQuickFilter(type) {
-  const input = document.getElementById('marketplaceSearchInput');
-  if (type === 'gi') input.value = "GI Certified";
-  else if (type === 'maharashtra') input.value = "Maharashtra Paithani";
-  else if (type === 'bihar') input.value = "Bihar Madhubani";
-  else if (type === 'rajasthan') input.value = "Rajasthan Blue Pottery";
-  else if (type === 'tamilnadu') input.value = "Tamil Nadu Kanchipuram";
-  else if (type === 'under2000') input.value = "Under 2000";
-  else if (type === 'reset') input.value = "";
-  executeMarketplaceSearch();
+  // Clear button active highlights
+  document.querySelectorAll('#view-marketplace .chip-btn').forEach(b => b.classList.remove('active'));
+
+  const searchInput = document.getElementById('marketplaceSearchInput');
+
+  if (type === 'all' || type === 'reset') {
+    marketplaceFilterState = {
+      search: '',
+      state: '',
+      category: '',
+      gi_only: false,
+      min_price: null,
+      max_price: null,
+      sort_by: document.getElementById('marketplaceSortSelect')?.value || 'newest'
+    };
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipAll')?.classList.add('active');
+    showToast("🔄 Showing all 80 handcrafted products", "info", 1800);
+  } else if (type === 'gi') {
+    marketplaceFilterState.gi_only = true;
+    marketplaceFilterState.state = '';
+    marketplaceFilterState.min_price = null;
+    marketplaceFilterState.max_price = null;
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipGI')?.classList.add('active');
+    showToast("🛡️ Filtering: Official GI Protected Creations", "success", 1800);
+  } else if (type === 'under2000') {
+    marketplaceFilterState.min_price = 0;
+    marketplaceFilterState.max_price = 2000;
+    marketplaceFilterState.state = '';
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipUnder2k')?.classList.add('active');
+    showToast("💰 Filtering: Products under ₹2,000", "info", 1800);
+  } else if (type === '2k5k') {
+    marketplaceFilterState.min_price = 2000;
+    marketplaceFilterState.max_price = 5000;
+    marketplaceFilterState.state = '';
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChip2k5k')?.classList.add('active');
+    showToast("✨ Filtering: Products between ₹2,000 - ₹5,000", "info", 1800);
+  } else if (type === 'luxury') {
+    marketplaceFilterState.min_price = 5000;
+    marketplaceFilterState.max_price = null;
+    marketplaceFilterState.state = '';
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipLuxury')?.classList.add('active');
+    showToast("👑 Filtering: Luxury Handloom (> ₹5,000)", "info", 1800);
+  } else if (type === 'maharashtra') {
+    marketplaceFilterState.state = 'Maharashtra';
+    marketplaceFilterState.min_price = null;
+    marketplaceFilterState.max_price = null;
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipMH')?.classList.add('active');
+    showToast("📍 Cluster: Maharashtra (Paithani Silk)", "info", 1800);
+  } else if (type === 'bihar') {
+    marketplaceFilterState.state = 'Bihar';
+    marketplaceFilterState.min_price = null;
+    marketplaceFilterState.max_price = null;
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipBR')?.classList.add('active');
+    showToast("📍 Cluster: Bihar (Madhubani Art)", "info", 1800);
+  } else if (type === 'rajasthan') {
+    marketplaceFilterState.state = 'Rajasthan';
+    marketplaceFilterState.min_price = null;
+    marketplaceFilterState.max_price = null;
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipRJ')?.classList.add('active');
+    showToast("📍 Cluster: Rajasthan (Blue Pottery)", "info", 1800);
+  } else if (type === 'odisha') {
+    marketplaceFilterState.state = 'Odisha';
+    marketplaceFilterState.min_price = null;
+    marketplaceFilterState.max_price = null;
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipOD')?.classList.add('active');
+    showToast("📍 Cluster: Odisha (Dhokra Metal)", "info", 1800);
+  } else if (type === 'tamilnadu') {
+    marketplaceFilterState.state = 'Tamil Nadu';
+    marketplaceFilterState.min_price = null;
+    marketplaceFilterState.max_price = null;
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipTN')?.classList.add('active');
+    showToast("📍 Cluster: Tamil Nadu (Kanchipuram Silk)", "info", 1800);
+  } else if (type === 'assam') {
+    marketplaceFilterState.state = 'Assam';
+    marketplaceFilterState.min_price = null;
+    marketplaceFilterState.max_price = null;
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipAS')?.classList.add('active');
+    showToast("📍 Cluster: Assam (Organic Bamboo)", "info", 1800);
+  } else if (type === 'bengal') {
+    marketplaceFilterState.state = 'West Bengal';
+    marketplaceFilterState.min_price = null;
+    marketplaceFilterState.max_price = null;
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipWB')?.classList.add('active');
+    showToast("📍 Cluster: West Bengal (Kantha Embroidery)", "info", 1800);
+  } else if (type === 'kashmir') {
+    marketplaceFilterState.state = 'Jammu & Kashmir';
+    marketplaceFilterState.min_price = null;
+    marketplaceFilterState.max_price = null;
+    if (searchInput) searchInput.value = '';
+    document.getElementById('filterChipJK')?.classList.add('active');
+    showToast("📍 Cluster: Jammu & Kashmir (Pashmina Cashmere)", "info", 1800);
+  }
+
+  loadMarketplaceProducts();
 }
 
 // 19. Modals Helpers

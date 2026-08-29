@@ -179,21 +179,44 @@
         </div>
       </div>
 
-      <!-- Natural Language AI Search Bar -->
+      <!-- Natural Language AI Search Bar & Sorting Toolbar -->
       <div style="background: #fff; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px; box-shadow: var(--shadow-sm);">
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <input type="text" id="marketplaceSearchInput" class="form-control" style="flex: 1; min-width: 240px;" placeholder="🔍 Try AI Search: 'Show me GI-certified silk saree under ₹3000 from Maharashtra'..." onkeyup="if(event.key==='Enter') executeMarketplaceSearch()">
-          <button class="btn-primary" onclick="executeMarketplaceSearch()">Search</button>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+          <div style="flex: 1; min-width: 260px; display: flex; gap: 8px;">
+            <input type="text" id="marketplaceSearchInput" class="form-control" placeholder="🔍 Try AI Search: 'Show me GI-certified silk saree under ₹3000 from Maharashtra'..." onkeyup="if(event.key==='Enter') executeMarketplaceSearch()">
+            <button class="btn-primary" onclick="executeMarketplaceSearch()">Search</button>
+          </div>
+          
+          <!-- Price & Ranking Sorting Dropdown -->
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;">
+            <label for="marketplaceSortSelect" style="font-size: 0.82rem; font-weight: 700; color: #475569; margin: 0; white-space: nowrap;">↕️ Sort By:</label>
+            <select id="marketplaceSortSelect" class="form-control" style="width: auto; font-weight: 600; font-size: 0.82rem; padding: 7px 12px; border-radius: 6px; border: 1.5px solid var(--border-color); background: #f8fafc;" onchange="handleMarketplaceSortChange(this.value)">
+              <option value="newest" selected>✨ Newest & Recommended</option>
+              <option value="price_asc">💵 Price: Low to High</option>
+              <option value="price_desc">💎 Price: High to Low</option>
+              <option value="wage_desc">⚖️ Highest Artisan Living Wage</option>
+              <option value="popular">🔥 Most Popular</option>
+            </select>
+          </div>
         </div>
-        <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
-          <span style="font-size: 0.75rem; color: var(--text-muted); padding-top: 4px;">Quick AI Filters:</span>
-          <button class="chip-btn" onclick="applyQuickFilter('gi')">✓ GI Certified Only</button>
-          <button class="chip-btn" onclick="applyQuickFilter('maharashtra')">📍 Maharashtra (Paithani)</button>
-          <button class="chip-btn" onclick="applyQuickFilter('bihar')">📍 Bihar (Madhubani)</button>
-          <button class="chip-btn" onclick="applyQuickFilter('rajasthan')">📍 Rajasthan (Blue Pottery)</button>
-          <button class="chip-btn" onclick="applyQuickFilter('tamilnadu')">📍 Tamil Nadu (Kanchipuram)</button>
-          <button class="chip-btn" onclick="applyQuickFilter('under2000')">💰 Under ₹2,000</button>
-          <button class="chip-btn" onclick="applyQuickFilter('reset')">🔄 Clear Filters</button>
+
+        <!-- Filter Chips with Interactive States -->
+        <div style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center;">
+          <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted);">Quick Filters:</span>
+          <button class="chip-btn active" id="filterChipAll" onclick="applyQuickFilter('all')">🏷️ All Products (80)</button>
+          <button class="chip-btn" id="filterChipGI" onclick="applyQuickFilter('gi')">🛡️ GI Protected Only</button>
+          <button class="chip-btn" id="filterChipUnder2k" onclick="applyQuickFilter('under2000')">💰 Under ₹2,000</button>
+          <button class="chip-btn" id="filterChip2k5k" onclick="applyQuickFilter('2k5k')">✨ ₹2,000 - ₹5,000</button>
+          <button class="chip-btn" id="filterChipLuxury" onclick="applyQuickFilter('luxury')">👑 Luxury (> ₹5,000)</button>
+          <button class="chip-btn" id="filterChipMH" onclick="applyQuickFilter('maharashtra')">📍 Maharashtra (Paithani)</button>
+          <button class="chip-btn" id="filterChipBR" onclick="applyQuickFilter('bihar')">📍 Bihar (Madhubani)</button>
+          <button class="chip-btn" id="filterChipRJ" onclick="applyQuickFilter('rajasthan')">📍 Rajasthan (Pottery)</button>
+          <button class="chip-btn" id="filterChipOD" onclick="applyQuickFilter('odisha')">📍 Odisha (Dhokra)</button>
+          <button class="chip-btn" id="filterChipTN" onclick="applyQuickFilter('tamilnadu')">📍 Tamil Nadu (Kanchipuram)</button>
+          <button class="chip-btn" id="filterChipAS" onclick="applyQuickFilter('assam')">📍 Assam (Bamboo)</button>
+          <button class="chip-btn" id="filterChipWB" onclick="applyQuickFilter('bengal')">📍 West Bengal (Kantha)</button>
+          <button class="chip-btn" id="filterChipJK" onclick="applyQuickFilter('kashmir')">📍 J&K (Pashmina)</button>
+          <button class="chip-btn" style="color: var(--danger); font-weight: 600;" onclick="applyQuickFilter('reset')">🔄 Clear Filters</button>
         </div>
       </div>
 
@@ -914,9 +937,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.18.0/dist/tf.min.js"></script>
 
   <!-- Project Scripts -->
-  <script src="/static/i18n.js?v=20260829_6"></script>
-  <script src="/static/offline_drafts.js?v=20260829_6"></script>
-  <script src="/static/react_widget.js?v=20260829_6"></script>
-  <script src="/static/app.js?v=20260829_6"></script>
+  <script src="/static/i18n.js?v=20260829_7"></script>
+  <script src="/static/offline_drafts.js?v=20260829_7"></script>
+  <script src="/static/app.js?v=20260829_7"></script>
 </body>
 </html>

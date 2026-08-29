@@ -214,7 +214,7 @@ def api_gi_records():
 
 # ----------------- 5. PRODUCTS & MARKETPLACE -----------------
 
-@app.get("/api/products", summary="Browse Marketplace Products with Filters")
+@app.get("/api/products", summary="Browse Marketplace Products with Filters & Sorting")
 def api_get_products(
     search: Optional[str] = None,
     category: Optional[str] = None,
@@ -222,7 +222,8 @@ def api_get_products(
     gi_only: Optional[bool] = None,
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
-    artisan_id: Optional[int] = None
+    artisan_id: Optional[int] = None,
+    sort_by: Optional[str] = "newest"
 ):
     conn = get_connection()
     cursor = conn.cursor()
@@ -230,18 +231,48 @@ def api_get_products(
     query = "SELECT * FROM products WHERE 1=1"
     params = []
     
+    # Smart Natural Language search extraction
     if search:
-        s_clean = f"%{search.strip().lower()}%"
-        query += " AND (LOWER(title) LIKE ? OR LOWER(description) LIKE ? OR LOWER(craft_type) LIKE ? OR LOWER(state_cluster) LIKE ?)"
-        params.extend([s_clean, s_clean, s_clean, s_clean])
+        s_raw = search.strip()
+        s_lower = s_raw.lower()
+        
+        # 1. Price under / below
+        m_under = re.search(r'(?:under|below|less than|<=|<)\s*₹?\s*(\d+)', s_lower)
+        if m_under and max_price is None:
+            max_price = float(m_under.group(1))
+            s_lower = re.sub(r'(?:under|below|less than|<=|<)\s*₹?\s*\d+', '', s_lower).strip()
+
+        # 2. Price above / over
+        m_above = re.search(r'(?:above|over|more than|>=|>)\s*₹?\s*(\d+)', s_lower)
+        if m_above and min_price is None:
+            min_price = float(m_above.group(1))
+            s_lower = re.sub(r'(?:above|over|more than|>=|>)\s*₹?\s*\d+', '', s_lower).strip()
+
+        # 3. GI tag check
+        if "gi certified" in s_lower or "gi protected" in s_lower or s_lower == "gi":
+            gi_only = True
+            s_lower = s_lower.replace("gi certified", "").replace("gi protected", "").replace("gi", "").strip()
+
+        # Tokenize remaining terms
+        noise_words = {"only", "all", "saree", "products", "item", "items", "show", "me", "from", "and", "or", "in"}
+        tokens = [t for t in s_lower.split() if t and t not in noise_words]
+        if tokens:
+            for token in tokens:
+                t_clean = f"%{token}%"
+                query += " AND (LOWER(title) LIKE ? OR LOWER(description) LIKE ? OR LOWER(craft_type) LIKE ? OR LOWER(state_cluster) LIKE ? OR LOWER(artisan_name) LIKE ? OR LOWER(category) LIKE ?)"
+                params.extend([t_clean, t_clean, t_clean, t_clean, t_clean, t_clean])
+        elif s_lower and not (m_under or m_above or gi_only):
+            s_clean = f"%{s_lower}%"
+            query += " AND (LOWER(title) LIKE ? OR LOWER(description) LIKE ? OR LOWER(craft_type) LIKE ? OR LOWER(state_cluster) LIKE ? OR LOWER(artisan_name) LIKE ?)"
+            params.extend([s_clean, s_clean, s_clean, s_clean, s_clean])
         
     if category and category != "All":
         query += " AND category = ?"
         params.append(category)
         
     if state and state != "All":
-        query += " AND state_cluster = ?"
-        params.append(state)
+        query += " AND state_cluster LIKE ?"
+        params.append(f"%{state}%")
         
     if gi_only:
         query += " AND gi_verified = 1"
@@ -255,10 +286,21 @@ def api_get_products(
         params.append(max_price)
         
     if artisan_id is not None:
-        query += " AND artisan_id = ?"
-        params.append(artisan_id)
+        query += " AND (artisan_id = ? OR artisan_name = (SELECT name FROM artisans WHERE id = ?))"
+        params.extend([artisan_id, artisan_id])
         
-    query += " ORDER BY id DESC"
+    # Sorting Order
+    if sort_by == "price_asc":
+        query += " ORDER BY selling_price ASC"
+    elif sort_by == "price_desc":
+        query += " ORDER BY selling_price DESC"
+    elif sort_by == "wage_desc":
+        query += " ORDER BY (labor_hours * hourly_wage_rate) DESC"
+    elif sort_by == "popular":
+        query += " ORDER BY view_count DESC, id DESC"
+    else:
+        query += " ORDER BY id DESC"
+
     cursor.execute(query, params)
     rows = cursor.fetchall()
     
