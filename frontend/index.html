@@ -227,7 +227,7 @@
 
       <!-- Quick Preset Chips for Demo -->
       <div style="margin-bottom: 14px;">
-        <label style="font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; display: block;">⚡ Quick Test Presets (8 Artisan Clusters):</label>
+        <label style="font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; display: block;">⚡ Quick Test Presets (8 Artisan Clusters + Custom):</label>
         <div class="presets-container">
           <button class="chip-btn active" onclick="loadPreset('paithani')">1. Paithani Saree (Rishikant Mishra, MH)</button>
           <button class="chip-btn" onclick="loadPreset('madhubani')">2. Madhubani Painting (Meenakshi Jha, BR)</button>
@@ -237,6 +237,7 @@
           <button class="chip-btn" onclick="loadPreset('bamboo')">6. Bamboo Basket (Debabrata Saikia, AS)</button>
           <button class="chip-btn" onclick="loadPreset('kantha')">7. Kantha Silk (Moumita Banerjee, WB)</button>
           <button class="chip-btn" onclick="loadPreset('pashmina')">8. Pashmina Shawl (Ghulam Mohammad Mir, JK)</button>
+          <button class="chip-btn" id="presetBtnOther" style="background: #fdf4ff; border-color: #d8b4fe; color: #7e22ce; font-weight: 700;" onclick="loadPreset('other')">✨ 9. Other / Custom Craft (Write & Describe Yourself)</button>
         </div>
       </div>
 
@@ -247,7 +248,26 @@
           <div class="voice-mic-box" id="voiceMicContainer">
             <button class="mic-btn-large" id="micBtn" onclick="toggleVoiceRecording()">🎙️</button>
             <div style="margin-top: 10px; font-weight: 700; font-size: 1.05rem;" id="micStatusText">Tap to Speak (Bhashini AI)</div>
-            <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">Supported: Marathi, Hindi, Tamil, Bengali, English</div>
+            
+            <!-- Language Selector Dropdown -->
+            <div style="margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;">
+              <label for="voiceLangSelect" style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin: 0;">🌐 Speech Input Language:</label>
+              <select id="voiceLangSelect" class="form-control" style="width: auto; padding: 5px 12px; font-size: 0.82rem; font-weight: 600; border-radius: 6px; border: 1.5px solid var(--primary); background: #fff; color: #1e293b;" onchange="updateSpeechLanguage()">
+                <option value="en-IN" selected>English (India) — en-IN</option>
+                <option value="hi-IN">Hindi (हिंदी) — hi-IN</option>
+                <option value="mr-IN">Marathi (मराठी) — mr-IN</option>
+                <option value="bn-IN">Bengali (বাংলা) — bn-IN</option>
+                <option value="ta-IN">Tamil (தமிழ்) — ta-IN</option>
+                <option value="te-IN">Telugu (తెలుగు) — te-IN</option>
+                <option value="kn-IN">Kannada (ಕನ್ನಡ) — kn-IN</option>
+                <option value="gu-IN">Gujarati (ગુજરાતી) — gu-IN</option>
+                <option value="or-IN">Odia (ଓଡ଼ିଆ) — or-IN</option>
+                <option value="as-IN">Assamese (অসমীয়া) — as-IN</option>
+                <option value="ur-IN">Urdu / Kashmiri (اردو) — ur-IN</option>
+                <option value="en-US">English (US) — en-US</option>
+              </select>
+            </div>
+            <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 5px;">Speech will be accurately recognized and transcribed in the chosen language.</div>
           </div>
 
           <!-- Drag and Drop Product Picture Area -->
@@ -889,8 +909,8 @@
   </footer>
 
   <!-- Scripts -->
-  <script src="/static/i18n.js?v=20260829_3"></script>
-  <script src="/static/offline_drafts.js?v=20260829_3"></script>
-  <script src="/static/app.js?v=20260829_3"></script>
+  <script src="/static/i18n.js?v=20260829_4"></script>
+  <script src="/static/offline_drafts.js?v=20260829_4"></script>
+  <script src="/static/app.js?v=20260829_4"></script>
 </body>
 </html>

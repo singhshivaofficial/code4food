@@ -170,6 +170,19 @@ const CRAFT_PRESETS = {
     margin: 30,
     intended: 5600,
     gi_number: "GI-JK-007"
+  },
+  other: {
+    artisan: "Rishikant Mishra",
+    state: "Maharashtra",
+    image: "/static/images/product_1.svg",
+    category: "Custom Handcrafted Heritage Item",
+    title: "Artisanal Handcrafted Heritage Creation",
+    transcript: "",
+    material: 450,
+    hours: 10,
+    margin: 25,
+    intended: 1500,
+    gi_number: "GI-CUSTOM-009"
   }
 };
 
@@ -424,31 +437,51 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
     const transcript = event.results[0][0].transcript;
     document.getElementById('voiceTranscriptInput').value = transcript;
     toggleVoiceRecording(false);
+    showToast(`🎙️ Recognized: "${transcript.slice(0, 32)}..."`, 'success', 2500);
     runCompleteAIPipeline();
   };
 
-  recognition.onerror = () => {
+  recognition.onerror = (err) => {
+    console.warn("Speech recognition error:", err);
     toggleVoiceRecording(false);
+    showToast("Voice input stopped. You can also type directly in the box.", "info", 2000);
   };
+}
+
+function updateSpeechLanguage() {
+  const langSelect = document.getElementById('voiceLangSelect');
+  const selectedLang = langSelect ? langSelect.value : 'en-IN';
+  if (recognition) {
+    recognition.lang = selectedLang;
+  }
+  const langLabel = langSelect ? langSelect.selectedOptions[0].text : selectedLang;
+  showToast(`🌐 Speech language set to: ${langLabel}`, 'info', 2000);
 }
 
 function toggleVoiceRecording(forceState) {
   const micContainer = document.getElementById('voiceMicContainer');
   const micStatus = document.getElementById('micStatusText');
+  const langSelect = document.getElementById('voiceLangSelect');
+  const selectedLang = langSelect ? langSelect.value : 'en-IN';
 
   isRecording = forceState !== undefined ? forceState : !isRecording;
 
   if (isRecording && recognition) {
     try {
-      recognition.lang = 'mr-IN'; // Default Indic dialect
+      recognition.lang = selectedLang;
       recognition.start();
       micContainer.classList.add('recording');
-      micStatus.innerText = "Listening to speech dialect... (Bhashini AI)";
+      const langName = langSelect ? langSelect.selectedOptions[0].text.split('—')[0].trim() : 'Selected Language';
+      micStatus.innerText = `Listening in ${langName}... (Speak clearly)`;
     } catch (e) {
       console.log("Speech recognition error:", e);
+      micContainer.classList.remove('recording');
+      micStatus.innerText = "Tap to Speak (Bhashini AI)";
     }
   } else {
-    if (recognition) recognition.stop();
+    if (recognition) {
+      try { recognition.stop(); } catch (err) {}
+    }
     micContainer.classList.remove('recording');
     micStatus.innerText = "Tap to Speak (Bhashini AI)";
   }
@@ -460,11 +493,11 @@ function loadPreset(key) {
   if (!data) return;
 
   document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
-  if (event && event.target && event.target.classList) {
-    event.target.classList.add('active');
+  if (window.event && window.event.target && window.event.target.classList) {
+    window.event.target.classList.add('active');
   }
 
-  document.getElementById('studioArtisanName').value = data.artisan;
+  document.getElementById('studioArtisanName').value = currentUser.role === 'ARTISAN' ? currentUser.name : data.artisan;
   document.getElementById('studioStateSelect').value = data.state;
   document.getElementById('voiceTranscriptInput').value = data.transcript;
   document.getElementById('studioMaterialCost').value = data.material;
@@ -472,15 +505,24 @@ function loadPreset(key) {
   document.getElementById('studioIntendedPrice').value = data.intended;
   document.getElementById('studioMarginPct').value = data.margin;
 
-  processUploadedImage(data.image);
-  runCompleteAIPipeline();
+  if (key === 'other') {
+    removeUploadedImage();
+    document.getElementById('studioHeritageStory').value = "";
+    document.getElementById('voiceTranscriptInput').placeholder = "Speak using the microphone above in any language or write your craft details here (e.g. materials, motifs, weaving hours, dimensions)...";
+    document.getElementById('giStatusText').innerText = "Custom Craft • Ready for AI Verification";
+    showToast("✨ Custom Craft Mode: Type or speak your own craft details freely!", "info", 3000);
+    runPriceCalculation();
+  } else {
+    processUploadedImage(data.image);
+    runCompleteAIPipeline();
+  }
 }
 
 // 6. Complete Multimodal AI Pipeline
 async function runCompleteAIPipeline() {
   const transcript = document.getElementById('voiceTranscriptInput').value;
-  const artisanName = document.getElementById('studioArtisanName').value;
-  const state = document.getElementById('studioStateSelect').value;
+  const artisanName = document.getElementById('studioArtisanName').value || currentUser.name || "Master Artisan";
+  const state = document.getElementById('studioStateSelect').value || "Maharashtra";
 
   try {
     const nlpRes = await fetch('/api/analyze-craft', {
@@ -494,9 +536,10 @@ async function runCompleteAIPipeline() {
     document.getElementById('studioHeritageStory').value = currentExtractedData.heritage_story;
     document.getElementById('giStatusText').innerText = `${currentExtractedData.gi_number || 'GI-VERIFIED'} • VERIFIED AUTHENTIC`;
 
-    runPriceCalculation();
+    await runPriceCalculation();
   } catch (e) {
     console.error("AI pipeline error:", e);
+    await runPriceCalculation();
   }
 }
 
@@ -506,7 +549,7 @@ async function runPriceCalculation() {
   const hours = parseFloat(document.getElementById('studioLaborHours').value) || 0;
   const intended = parseFloat(document.getElementById('studioIntendedPrice').value) || 0;
   const margin = parseFloat(document.getElementById('studioMarginPct').value) || 20;
-  const state = document.getElementById('studioStateSelect').value;
+  const state = document.getElementById('studioStateSelect').value || "Maharashtra";
 
   try {
     const res = await fetch('/api/calculate-price', {
@@ -549,36 +592,65 @@ async function runPriceCalculation() {
   }
 }
 
-// 8. Publish Listing to Marketplace
+// 8. Publish Listing to Marketplace & Immediate Reflection
 async function publishStudioListing() {
-  if (!currentExtractedData || !currentPricingData) {
-    await runCompleteAIPipeline();
+  const artisanName = document.getElementById('studioArtisanName').value.trim() || currentUser.name || "Master Artisan";
+  const stateCluster = document.getElementById('studioStateSelect').value || "Maharashtra";
+  const transcript = document.getElementById('voiceTranscriptInput').value.trim();
+  const rawMaterial = parseFloat(document.getElementById('studioMaterialCost').value) || 400;
+  const laborHours = parseFloat(document.getElementById('studioLaborHours').value) || 8;
+  const intendedPrice = parseFloat(document.getElementById('studioIntendedPrice').value) || 1200;
+  const heritageStoryInput = document.getElementById('studioHeritageStory').value.trim();
+
+  // Ensure pricing data exists
+  if (!currentPricingData) {
+    await runPriceCalculation();
   }
 
+  // Determine craft title
+  let title = currentExtractedData?.detected_craft_title;
+  if (!title || title === "Authentic Handcrafted Creation" || transcript) {
+    if (transcript.length > 4 && transcript.length < 70) {
+      title = transcript;
+    } else if (transcript.length >= 70) {
+      title = transcript.slice(0, 60) + "...";
+    } else {
+      title = title || `${stateCluster} Artisan Handcrafted Creation`;
+    }
+  }
+
+  const story = heritageStoryInput || currentExtractedData?.heritage_story || transcript || `Authentic handcrafted creation made with generational expertise by ${artisanName} in ${stateCluster}. Protected with statutory living wage escrow.`;
+  const sellingPrice = currentPricingData?.fair_selling_price || intendedPrice || 1200;
+  const wageRate = currentPricingData?.hourly_wage_rate || 65;
+
   const payload = {
-    artisan_name: document.getElementById('studioArtisanName').value,
-    title: currentExtractedData.detected_craft_title,
-    short_description: currentExtractedData.detected_craft_title,
-    description: currentExtractedData.heritage_story,
-    heritage_story: currentExtractedData.heritage_story,
-    category: currentExtractedData.category,
-    craft_type: currentExtractedData.craft_type,
-    state_cluster: document.getElementById('studioStateSelect').value,
-    materials: currentExtractedData.materials,
-    technique: currentExtractedData.technique,
-    motifs: currentExtractedData.motifs,
-    dimensions: currentExtractedData.dimensions,
-    weight: currentExtractedData.weight,
-    care_instructions: currentExtractedData.care_instructions,
-    image_urls: [currentUploadedImageUrl || CRAFT_PRESETS.paithani.image],
-    material_cost: currentPricingData.raw_material,
-    labor_hours: currentPricingData.labor_hours,
-    hourly_wage_rate: currentPricingData.hourly_wage_rate,
-    suggested_fair_price: currentPricingData.fair_selling_price,
-    selling_price: currentPricingData.fair_selling_price,
-    gi_number: currentExtractedData.gi_number,
+    artisan_id: currentUser.role === 'ARTISAN' ? currentUser.id : 1,
+    artisan_name: artisanName,
+    title: title,
+    short_description: title,
+    description: story,
+    heritage_story: story,
+    category: currentExtractedData?.category || "Handicrafts & Decor",
+    craft_type: currentExtractedData?.craft_type || "Traditional Handcraft",
+    state_cluster: stateCluster,
+    materials: currentExtractedData?.materials?.length ? currentExtractedData.materials : ["Natural Organic Materials", "Handcrafted Raw Base"],
+    technique: currentExtractedData?.technique || "Handcrafted Artisanal Technique",
+    motifs: currentExtractedData?.motifs?.length ? currentExtractedData.motifs : ["Traditional Regional Motifs"],
+    dimensions: currentExtractedData?.dimensions || "Custom Handcrafted Standard",
+    weight: currentExtractedData?.weight || "450g",
+    care_instructions: currentExtractedData?.care_instructions || "Store in dry place, gentle hand wash or dust",
+    image_urls: [currentUploadedImageUrl || "/static/images/product_1.svg"],
+    material_cost: rawMaterial,
+    labor_hours: laborHours,
+    hourly_wage_rate: wageRate,
+    suggested_fair_price: sellingPrice,
+    selling_price: sellingPrice,
+    stock_quantity: 5,
+    is_made_to_order: false,
+    production_days: 3,
+    gi_number: currentExtractedData?.gi_number || "GI-AUTH-NEW",
     gi_verified: true,
-    tags: currentExtractedData.tags,
+    tags: currentExtractedData?.tags || ["Fair-Trade", "Handcrafted", "ONDC-Verified", "New-Arrival"],
     status: "PUBLISHED"
   };
 
@@ -588,12 +660,19 @@ async function publishStudioListing() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
+    const data = await res.json();
     if (res.ok) {
-      showToast("🎉 Product published to open marketplace & ONDC Beckn catalog!", "success", 2500);
+      showToast(`🎉 "${title.slice(0, 24)}..." successfully published to ONDC Marketplace!`, "success", 3000);
+      
+      // Navigate to marketplace and immediately load fresh products
       navigateTo('view-marketplace');
+      await loadMarketplaceProducts();
+    } else {
+      showToast(`Publish error: ${data.detail || 'Failed to publish'}`, "danger", 3000);
     }
   } catch (e) {
     console.error("Publish error:", e);
+    showToast("Error publishing product to marketplace", "danger", 2000);
   }
 }
 
